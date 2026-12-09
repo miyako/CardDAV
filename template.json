@@ -6,6 +6,6 @@
   "cli": "carddav",
   "language": "go",
   "feature": "CardDAV address-book discovery and conditional lossless contact CRUD",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "feature_class": "Client"
 }

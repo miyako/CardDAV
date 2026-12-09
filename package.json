@@ -1,6 +1,6 @@
 {
   "name": "CardDAV",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "CardDAV address-book discovery and conditional lossless contact CRUD",
   "license": "MIT",
