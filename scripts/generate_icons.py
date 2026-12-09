@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Rasterize the original rectangle/polygon SVG and embed the PNG into a 64x64 SVG."""
+"""Rasterize assets/icon-source.svg into assets/logo.png, embed that PNG's
+base64 into assets/logo.svg, and copy both images into the component's Resources."""
 import argparse
 import base64
 import json
@@ -77,14 +78,17 @@ def generate(root, check=False):
     svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewport-fill-opacity="0">\n'
            '  <image x="0" y="0" width="64" height="64" xlink:href="data:image/png;base64,'
            + base64.b64encode(png).decode("ascii") + '"/>\n</svg>\n').encode("ascii")
-    for name, content in (("logo.png", png), ("logo.svg", svg)):
-        path = directory / name
-        if check:
-            if not path.is_file() or path.read_bytes() != content:
-                raise ValueError("icon is missing or stale: " + str(path))
-        else:
-            directory.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(content)
+    for base in (root / "assets", directory):
+        for name, content in (("logo.png", png), ("logo.svg", svg)):
+            path = base / name
+            if path.is_symlink():
+                raise ValueError("icon destination must not be a symlink: " + str(path))
+            if check:
+                if not path.is_file() or path.read_bytes() != content:
+                    raise ValueError("icon is missing or stale: " + str(path))
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
 
 
 def main():

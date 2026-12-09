@@ -184,6 +184,9 @@ class IconTests(unittest.TestCase):
         import zlib
         name = json.loads((ROOT / "template.json").read_text())["repository"]
         resources = ROOT / "component" / name / "Resources"
+        for base in (ROOT / "assets", resources):
+            self.assertEqual((base / "logo.png").read_bytes(), (resources / "logo.png").read_bytes())
+            self.assertEqual((base / "logo.svg").read_bytes(), (resources / "logo.svg").read_bytes())
         png = (resources / "logo.png").read_bytes()
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
         self.assertEqual(struct.unpack(">IIBBBBB", png[16:29]), (1024, 1024, 8, 6, 0, 0, 0))
