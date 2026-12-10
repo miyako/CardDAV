@@ -189,6 +189,7 @@ class IconTests(unittest.TestCase):
             self.assertEqual((base / "logo.svg").read_bytes(), (resources / "logo.svg").read_bytes())
         png = (resources / "logo.png").read_bytes()
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">IIBBBBB", png[16:29]), (512, 512, 8, 6, 0, 0, 0))
         position = 8
         kinds = []
         while position < len(png):

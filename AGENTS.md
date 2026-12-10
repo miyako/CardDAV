@@ -717,8 +717,10 @@ cross-build or optional skipped workflow as passed.
 
 ## 8. Icons, licensing and release signing
 
-Replace `assets/logo.png` with the new artwork and run
-`scripts/generate_icons.py`; it validates the PNG, regenerates
+`assets/logo.png` must be a non-interlaced 512x512 8-bit RGBA PNG
+(ancillary chunks such as `sRGB`/`eXIf` are allowed); `assets/logo-source.png`
+keeps the original high-resolution artwork. Replace `assets/logo.png` with the
+new artwork and run `scripts/generate_icons.py`; it validates the PNG, regenerates
 `assets/logo.svg` embedding the PNG's byte-identical base64 data URI
 (**PNG-in-SVG**, not the reverse) and copies **both** images into the
 component's `Resources/`. `--check` fails when any copy is stale. Never rename

@@ -31,10 +31,10 @@ def validate_png(png):
         if checksum != zlib.crc32(kind + payload) & 0xffffffff:
             raise ValueError("logo.png has a corrupt " + kind.decode("latin-1") + " chunk")
         if not kinds and kind == b"IHDR":
-            width, height, depth, colortype, _compression, _filter, interlace = struct.unpack(
+            width, height, depth, colortype, compression, filtering, interlace = struct.unpack(
                 ">IIBBBBB", payload)
-            if not width or not height or depth != 8 or colortype not in COLORTYPES or interlace > 1:
-                raise ValueError("logo.png has an unsupported IHDR")
+            if (width, height, depth, colortype, compression, filtering, interlace) != (512, 512, 8, 6, 0, 0, 0):
+                raise ValueError("logo.png must be a non-interlaced 512x512 8-bit RGBA PNG")
         kinds.append(kind)
         position += length + 12
     if not kinds or kinds[0] != b"IHDR" or kinds[-1] != b"IEND" or b"IDAT" not in kinds:
