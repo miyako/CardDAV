@@ -64,11 +64,53 @@ def generate(root, check=False):
             path.write_bytes(content)
 
 
+def logo_from_source(root, source=None):
+    """Scale full-size artwork (default assets/logo-source.png) into the 512x512 8-bit RGBA assets/logo.png."""
+    import io
+    try:
+        from PIL import Image
+    except ImportError:
+        raise ValueError("--from-source needs Pillow: python3 -m pip install pillow")
+    root = Path(root)
+    source = Path(source) if source else root / "assets" / "logo-source.png"
+    if not source.is_file():
+        raise ValueError("missing source image: " + str(source))
+    with Image.open(source) as image:
+        image.load()
+        image = image.convert("RGBA")
+    if image.size != (512, 512):
+        scale = 512 / max(image.size)
+        size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+        image = image.resize(size, Image.Resampling.LANCZOS)
+        canvas = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+        canvas.paste(image, ((512 - image.width) // 2, (512 - image.height) // 2))
+        image = canvas
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", optimize=True)
+    logo = root / "assets" / "logo.png"
+    if logo.is_symlink():
+        raise ValueError("icon destination must not be a symlink: " + str(logo))
+    logo.parent.mkdir(parents=True, exist_ok=True)
+    logo.write_bytes(buffer.getvalue())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--from-source", nargs="?", const="", metavar="IMAGE",
+                        help="first scale IMAGE (default: assets/logo-source.png) into the 512x512 RGBA "
+                             "assets/logo.png; needs Pillow")
     args = parser.parse_args()
+    if args.from_source is not None:
+        if getattr(args, "check", False):
+            print("--from-source cannot be combined with --check", file=sys.stderr)
+            return 1
+        try:
+            logo_from_source(args.root, args.from_source)
+        except (ValueError, OSError) as error:
+            print(error, file=sys.stderr)
+            return 1
     try:
         generate(args.root, args.check)
     except (ValueError, OSError) as error:
