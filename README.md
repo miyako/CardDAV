@@ -135,7 +135,7 @@ Future authorized GitHub releases must use bare SemVer tags such as `0.1.0`,
 significant. Ordinary SemVer does not claim 4D Follow4D host-version matching.
 There is no CardDAV release migration to perform.
 
-Exactly two workflows are retained: **CI** and **Publish**. CI builds/tests the
+Exactly two publishing workflows are retained: **CI** and **Publish**. CI builds/tests the
 selected language on native macOS Intel/ARM and Windows runners. Hosted compiled
 acceptance requires `FOURD_ENABLED=true`; CLI-only green is not 4D acceptance.
 Manual Publish on main plans patch/minor/major, synchronizes version surfaces,
@@ -145,6 +145,25 @@ is not enabled. Publish always requires Apple signing, notarization and final
 signed-package verification; there is no signing checkbox or unsigned publication
 path. Local and CI inspection remain unsigned-capable and need no signing
 secrets. See [AGENTS.md](AGENTS.md) for pipeline gates and tool pins.
+
+### Windows Authenticode signing
+
+The Windows `carddav.exe` shipped in the component ZIP is Authenticode-signed
+by the central reusable workflow in
+[miyako/4d-windows-signing](https://github.com/miyako/4d-windows-signing)
+(Azure Trusted Signing profile `fourD-japan/fourD-public`, OIDC-validated
+callers, `policy/signing-policy.json` allowlist, service workflow pinned by
+exact commit SHA). Publish's `sign-windows` job signs the exact CI-built
+executable; the compile job independently verifies the run/artifact metadata,
+artifact layout, publisher subject, profile EKU, timestamp roots and
+original/signed SHA-256 binding before staging the signed executable and
+rebinding the build manifest. The signed executable and its
+`carddav.exe.signing-evidence.json` travel together inside
+`Resources/bin/Windows/`; packaging refuses a signed PE without its evidence
+(and evidence beside an unsigned PE). The manual **Windows signing canary**
+workflow (`windows-signing.yml`) validates this path end to end without
+publishing. Windows signing evidence says nothing about native Windows 4D
+loading, which remains a separate gate.
 
 No push, PR, merge, tag, release, signing provisioning or publication is part of
 this local implementation.

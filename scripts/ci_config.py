@@ -100,8 +100,9 @@ def assemble(root=ROOT):
               for target in TARGETS]
     if not all(path.is_file() and not path.is_symlink() for path in inputs):
         raise ValueError("all three native build artifacts are required")
+    manifests = {}
     for target, path in zip(TARGETS, inputs):
-        verify(root, target, path)
+        manifests[target] = verify(root, target, path)
     mac.parent.mkdir(parents=True, exist_ok=True)
     windows.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["lipo", "-create", str(inputs[0]), str(inputs[1]), "-output", str(mac)], check=True)
@@ -109,6 +110,12 @@ def assemble(root=ROOT):
     mac.chmod(0o755)
     shutil.copyfile(inputs[2], windows)
     windows.chmod(0o755)
+    signing = manifests["windows-x64"].get("signing")
+    if signing is not None:
+        evidence = inputs[2].with_name(str(signing["signature_evidence"]))
+        if not evidence.is_file() or evidence.is_symlink():
+            raise ValueError("signed Windows resource requires adjacent signature evidence")
+        shutil.copyfile(evidence, windows.with_name(windows.name + ".signing-evidence.json"))
     return destination
 
 

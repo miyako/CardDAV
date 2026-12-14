@@ -35,12 +35,15 @@ def synthetic_universal():
 
 
 def synthetic_pe():
-    result = bytearray(128)
+    # Well-formed PE32+ through the data-directory table; the Authenticode
+    # certificate-table directory (optional-header offset 144) stays zeroed.
+    result = bytearray(240)
     result[:2] = b"MZ"
     struct.pack_into("<I", result, 0x3C, 64)
     result[64:68] = b"PE\0\0"
     struct.pack_into("<H", result, 68, 0x8664)
     struct.pack_into("<H", result, 88, 0x20B)
+    struct.pack_into("<I", result, 88 + 108, 16)  # NumberOfRvaAndSizes
     return bytes(result)
 
 

@@ -78,8 +78,20 @@ jobs:
       source_sha: ${{ needs.version.outputs.source_sha }}
       release_call: true
 
-  compile:
+  sign-windows:
+    name: Sign Windows executable through the central service
     needs: [version, native]
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: miyako/4d-windows-signing/.github/workflows/sign-windows.yml@64b109de5473650452815bffe045dc2006abfaf4
+    with:
+      unsigned-artifact-id: ${{ needs.native.outputs.windows-unsigned-artifact-id }}
+      unsigned-artifact-digest: ${{ needs.native.outputs.windows-unsigned-artifact-digest }}
+
+  compile:
+    needs: [version, native, sign-windows]
     runs-on: macos-15
     env:
       FOURD_ENABLED: ${{ vars.FOURD_ENABLED }}
@@ -107,6 +119,30 @@ jobs:
         with:
           name: cli-windows-x64
           path: build/windows-x64
+      - name: Download the centrally signed Windows artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.sign-windows.outputs.signed-artifact-id }}
+          path: build/windows-signed
+          merge-multiple: true
+      - name: Verify and stage the centrally signed Windows executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_ARTIFACT_ID: ${{ needs.sign-windows.outputs.signed-artifact-id }}
+          SIGNED_ARTIFACT_DIGEST: ${{ needs.sign-windows.outputs.signed-artifact-digest }}
+          UNSIGNED_ARTIFACT_ID: ${{ needs.native.outputs.windows-unsigned-artifact-id }}
+          UNSIGNED_ARTIFACT_DIGEST: ${{ needs.native.outputs.windows-unsigned-artifact-digest }}
+        run: python scripts/stage_signed_windows.py --work build/windows-signed
+      - name: Upload the staged signed Windows build for diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-windows-x64-signed
+          path: |
+            build/windows-x64/carddav.exe
+            build/windows-x64/carddav.exe.signing-evidence.json
+            build/windows-x64/build-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Download SHA-256-verified tool4D
         run: python scripts/ci_config.py download-tool4d
       - name: Sign, notarize, staple and accept the exact final ZIP

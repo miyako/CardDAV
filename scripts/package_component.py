@@ -72,10 +72,23 @@ def validate_resources(component, cli):
     if len(data) < 64 or data[:2] != b"MZ":
         raise ValueError("Windows resource must be a PE executable")
     offset = struct.unpack_from("<I", data, 0x3C)[0]
-    if (offset < 64 or len(data) < offset + 26 or data[offset:offset + 4] != b"PE\0\0"
+    if (offset < 64 or len(data) < offset + 24 + 152 or data[offset:offset + 4] != b"PE\0\0"
             or struct.unpack_from("<H", data, offset + 4)[0] != 0x8664
             or struct.unpack_from("<H", data, offset + 24)[0] != 0x20B):
         raise ValueError("Windows resource must have an x64 PE32+ header")
+    # PE32+ optional header: data directories begin 112 bytes in; the
+    # Security (Authenticode certificate table) directory is entry 4.
+    signature_directory = struct.unpack_from("<II", data, offset + 24 + 144)[0:2]
+    evidence = windows.with_name(windows.name + ".signing-evidence.json")
+    if signature_directory != (0, 0):
+        if not evidence.is_file() or evidence.is_symlink():
+            raise ValueError("Authenticode-signed Windows resource requires adjacent signature evidence")
+        signing = json.loads(evidence.read_text(encoding="utf-8"))
+        if (not isinstance(signing, dict) or signing.get("schema_version") != 1
+                or not isinstance(signing.get("files"), list) or not signing["files"]):
+            raise ValueError("Windows signature evidence is malformed")
+    elif evidence.exists():
+        raise ValueError("unsigned Windows resource must not carry signature evidence")
     return mac, windows
 
 

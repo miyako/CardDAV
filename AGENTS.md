@@ -572,7 +572,11 @@ It never publishes or marks unexecuted Intel/Windows 4D as passed. Its default
 inspection path is unsigned; release signing uses the explicit
 `--require-apple-signing` path documented below.
 
-Keep exactly `.github/workflows/ci.yml` (**CI**) and `publish.yml` (**Publish**).
+Keep exactly `.github/workflows/ci.yml` (**CI**), `publish.yml` (**Publish**)
+and `windows-signing.yml` (**Windows signing canary**). The canary is a
+manual-dispatch-only, non-publishing validation workflow: it builds the unsigned
+`carddav.exe`, sends it through the central signing service and verifies the
+evidence without touching tags, releases or component assets.
 **Actions → Publish → Run workflow** accepts **mode** patch/minor/major, default
 patch, and requires **main**. It does not accept or require an existing tag.
 `bump_release.py next --mode MODE` uses the highest stable `X.Y.Z` tag (including
@@ -783,10 +787,47 @@ binds all final asset hashes, refusing changes during host testing. Stable
 outputs are `dist/<repository>.zip`, `.dmg`, `-signing.json` and
 `.acceptance.json`; the latter contains distinct source/compiler/unsigned-host/
 signing/final-host evidence. Signing timestamps and notarization are not
-bit-for-bit reproducibility promises. Windows Authenticode is not implemented.
+bit-for-bit reproducibility promises.
 Never claim a template fixture was Apple-signed using another destination's
 credentials or that a successful CLI/notary check proves native Intel/Windows
 4D loading or Dependency manager installation.
+
+### Windows Authenticode through the central signing service
+
+Windows `carddav.exe` Authenticode signing is delegated to the reusable service
+workflow in [miyako/4d-windows-signing](https://github.com/miyako/4d-windows-signing)
+(Azure Trusted Signing, OIDC-validated caller, `policy/signing-policy.json`
+allowlist). Callers pin the service workflow by exact commit SHA — never a
+mutable tag — and the service rejects callers outside the policy. The
+`windows-signing.yml` canary validates this path on demand without publishing;
+Publish performs the actual release signing:
+
+1. CI's native Windows job uploads the raw unsigned `carddav.exe` as artifact
+   `windows-unsigned-<run_id>-<run_attempt>` (upload-artifact v4, compression
+   level 0, 1-day retention) and exposes its artifact id/digest as reusable
+   workflow outputs.
+2. Publish's `sign-windows` job (with `id-token: write`) calls the pinned
+   central service, which validates the caller against the policy, signs the
+   executable and uploads `windows-signed-<run_id>-<run_attempt>` containing
+   exactly `evidence.json`, `original/carddav.exe` and `signed/carddav.exe`.
+3. The `compile` job downloads both artifacts and runs
+   `python scripts/stage_signed_windows.py --work build/windows-signed`, which
+   independently verifies run/artifact metadata, the exact artifact layout, the
+   evidence's publisher subject, profile EKU and timestamp roots, the original
+   and signed SHA-256 binding, and only then replaces the staged executable and
+   rebinds the build manifest via `build_provenance.record_signed`.
+4. `ci_config.py assemble` copies the adjacent
+   `carddav.exe.signing-evidence.json` into `Resources/bin/Windows/` whenever
+   the manifest carries a `signing` section, and `package_component.py`
+   refuses a certificate-table-bearing PE without that evidence (and evidence
+   beside an unsigned PE). The component ZIP therefore ships the signed
+   executable and its evidence together; the release asset list is unchanged.
+5. `build_provenance.verify` rejects a stale or modified signing manifest or
+   evidence file, so a signed artifact without its exact evidence cannot pass
+   any later acceptance or release gate.
+
+Windows signing evidence does not assert anything about native Windows 4D
+loading; that remains a separate unexecuted check.
 The signing implementation and its mocked-tool tests originate from
 [miyako/UuidTest 7e0cfab](https://github.com/miyako/UuidTest/tree/7e0cfab983a582994e12c79c09aa47a205ea4bfc)
 after its [actual release run](https://github.com/miyako/UuidTest/actions/runs/41270374443)
