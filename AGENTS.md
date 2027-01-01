@@ -579,15 +579,13 @@ manual-dispatch-only, non-publishing validation workflow: it builds the unsigned
 evidence without touching tags, releases or component assets.
 **Actions → Publish → Run workflow** accepts **mode** patch/minor/major, default
 patch, and requires **main**. It does not accept or require an existing tag.
-`bump_release.py next --mode MODE` uses the highest stable `X.Y.Z` tag (including
-legacy `vX.Y.Z` history only as a migration baseline), ignoring prereleases and
-build metadata, or the configured version if no stable tag exists; it bumps that
-base (initial `0.1.0` becomes `0.1.1` with patch). Validate synchronized metadata
-and reject downgrades before writes. `apply --version X.Y.Z --stage` updates
-only the validated configured version surfaces: package/template,
-selected-language version declarations, current CLI/class docs and version
-contracts. It must not rewrite dependencies, history or arbitrary feature data.
-Feature adaptations adding version fields must extend this bounded registry.
+`bump_info_plist.py --mode MODE` reads the root `Info.plist` version and derives
+the next stable `X.Y.Z` version and release tag. `bump_release.py apply --version
+X.Y.Z --stage` then updates only the validated configured version surfaces:
+package/template, selected-language version declarations, current CLI/class docs
+and version contracts. Validate synchronized metadata and reject downgrades
+before writes. It must not rewrite dependencies, history or arbitrary feature
+data. Feature adaptations adding version fields must extend this bounded registry.
 
 Publish uses concurrency group `publish`, `cancel-in-progress:false`, checks
 tag/release availability, commits version updates to main and passes that full
@@ -752,7 +750,7 @@ uses hardened runtime/timestamp verification, fails closed, requires notarizatio
 failure, and tests the exact final signed ZIP's unpacked compiled component.
 Bare CLI executables are not stapled: the DMG is the notarized/stapled container.
 The ZIP is repacked from its actual final mounted component, preserving the
-existing `.4dbase` layout without introducing an application `Contents/` tree.
+`.4dbase` payload with `Contents/Info.plist` and `Contents/` resources.
 
 ### Version policy and seven Apple secrets
 

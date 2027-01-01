@@ -33,7 +33,7 @@ activation, global configuration or private account is required.
 | Rosetta CLI | Explicit translated execution, never called native Intel acceptance |
 | Source 4D | Fresh `build/source-host-status.json`, namespaced Client calls, UTF-8/large stdin through EOF and structured errors |
 | Compiler | Fresh `build/compile-status.json`, required targets, input/output digests and real CompiledCode/Libraries |
-| Package | `CardDAV.4dbase/CardDAV.4DZ`, stripped `.4dm` source, explicit nested directories, executable modes, notices and generated completion metadata |
+| Package | `CardDAV.4dbase/Contents/Info.plist` and `CardDAV.4dbase/Contents/CardDAV.4DZ`, stripped `.4dm` source, explicit nested directories, executable modes, notices and generated completion metadata |
 | Compiled 4D | Fresh `build/compiled-host-status.json` from the exact unpacked final ZIP, compiled mode true |
 
 Build-only Windows/Intel artifacts are not native execution results. Go mock

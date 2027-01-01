@@ -127,8 +127,9 @@ published Dependency Manager installation remain independent gates.
 ## Installation and publication policy
 
 For local use, unpack `dist/CardDAV.zip` into a host's `Components/` folder.
-The outer root is `CardDAV.4dbase`, containing `CardDAV.4DZ`, compiled Libraries,
-Resources and Documentation. This installs a component, not a native plug-in.
+The outer root is `CardDAV.4dbase`, with `Contents/Info.plist`,
+`Contents/CardDAV.4DZ`, compiled Libraries, Resources and Documentation under
+`Contents/`. This installs a component, not a native plug-in.
 
 Future authorized GitHub releases must use bare SemVer tags such as `0.1.0`,
 **never `v0.1.0`**, and asset `CardDAV.zip`. Namespace/repository case is
