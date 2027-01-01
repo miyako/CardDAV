@@ -117,6 +117,11 @@ and compiled Libraries. Cross-builds are **not native execution**; Rosetta CLI
 execution, if available, is translated evidence, not native Intel 4D acceptance.
 The approved ARM64 compiler is not a Windows or Intel host runtime.
 
+For tool4d 20.8, the compiled-package host check stages an exact-byte runtime
+view of the archived `.4DZ`, `Resources/`, and `Libraries/` adjacent in
+`Components/`. The helper verifies file inventories and bytes; the release ZIP
+and verification inventory remain strictly `Contents/`.
+
 Outputs are `dist/CardDAV.zip` and `dist/CardDAV.acceptance.json`; detailed
 reports are under `build/`. See
 [local acceptance](component/CardDAV/Documentation/Acceptance.md) for observed

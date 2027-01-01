@@ -183,6 +183,46 @@ def _host_path_prefix(label, windows=None):
     return label + " 日本語 ' \" quote"
 
 
+def _assert_same_tree(source, destination):
+    source_files = {p.relative_to(source).as_posix(): p
+                    for p in source.rglob("*") if p.is_file()}
+    destination_files = {p.relative_to(destination).as_posix(): p
+                         for p in destination.rglob("*") if p.is_file()}
+    if source_files.keys() != destination_files.keys():
+        raise ValueError("runtime view file inventory differs from the component archive")
+    for relative, source_path in source_files.items():
+        if source_path.read_bytes() != destination_files[relative].read_bytes():
+            raise ValueError("runtime view bytes differ from the component archive: " + relative)
+
+
+def _stage_contents_runtime(package, compiled_name):
+    """Stage exact archived bytes for tool4d's legacy component scanner."""
+    contents = package / "Contents"
+    if not contents.exists():
+        return False
+    if not contents.is_dir():
+        raise ValueError("component Contents entry must be a directory")
+    compiled = contents / compiled_name
+    resources = contents / "Resources"
+    libraries = contents / "Libraries"
+    if not compiled.is_file() or not resources.is_dir() or not libraries.is_dir():
+        raise ValueError("Contents layout requires compiled component, Resources and Libraries")
+    runtime = package.parent
+    staged_compiled = runtime / compiled_name
+    staged_resources = runtime / "Resources"
+    staged_libraries = runtime / "Libraries"
+    shutil.copy2(compiled, staged_compiled)
+    shutil.copytree(resources, staged_resources)
+    shutil.copytree(libraries, staged_libraries)
+    if compiled.read_bytes() != staged_compiled.read_bytes():
+        raise ValueError("runtime view compiled component differs from the archive")
+    _assert_same_tree(resources, staged_resources)
+    _assert_same_tree(libraries, staged_libraries)
+    # Avoid overloading the direct component with the nested package.
+    shutil.rmtree(package)
+    return True
+
+
 def test_4d(root, tool4d, component=None):
     _no_symlinks(root, recursive=False)
     root = Path(root).resolve()
@@ -231,6 +271,9 @@ def test_4d(root, tool4d, component=None):
                                       "executable": str(executable),
                                       "version": config["version"]}, ensure_ascii=False) + "\n",
                            encoding="utf-8")
+        # tool4d 20.x does not discover a .4DZ nested only below Contents/.
+        # Stage an exact-byte runtime view for this test only; release ZIPs stay Contents-only.
+        _stage_contents_runtime(package, config["repository"] + ".4DZ")
         subprocess.run([str(Path(tool4d).resolve()), str(host / "Project" / "Host.4DProject"),
                         "--skip-onstartup", "--startup-method=Smoke", "--dataless",
                         "--user-param=" + str(request)], check=True, timeout=120)
