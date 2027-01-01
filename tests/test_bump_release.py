@@ -120,28 +120,46 @@ class BumpReleaseTests(unittest.TestCase):
 
     def test_next_highest_stable_numeric_tag_and_modes(self):
         self.configure()
-        for tag in ("1.9.9", "1.10.2", "1.10.1", "20.0.0-rc.1", "9.0.0+build",
-                    "01.0.0", "v01.0.0", "v20.0.0-rc.1", "v9.0.0+build", "20R3.2", "unrelated"):
+        major, minor, _ = map(int, self.version.split("."))
+        lower_minor = minor + 9
+        highest_minor = minor + 10
+        # Keep the synthetic history ahead of the migrated source version while
+        # retaining numeric minor/patch ordering and ignored-tag coverage.
+        for tag in (f"{major}.{lower_minor}.9", f"{major}.{highest_minor}.2",
+                    f"{major}.{highest_minor}.1", f"{major + 20}.0.0-rc.1",
+                    f"{major + 9}.0.0+build", "01.0.0", "v01.0.0",
+                    f"v{major + 20}.0.0-rc.1", f"v{major + 9}.0.0+build",
+                    "20R3.2", "unrelated"):
             self.git("tag", tag)
         before = self.snapshot()
-        for mode, version in (("patch", "1.10.3"), ("minor", "1.11.0"), ("major", "2.0.0")):
+        for mode, version in (("patch", f"{major}.{highest_minor}.3"),
+                              ("minor", f"{major}.{highest_minor + 1}.0"),
+                              ("major", f"{major + 1}.0.0")):
             self.assertEqual(bump_release.next_version(self.root, mode),
                              {"version": version, "tag": version})
         self.assertEqual(before, self.snapshot())
 
     def test_legacy_and_mixed_tag_history_uses_highest_baseline_without_rewriting(self):
         self.configure()
-        for tag in ("v1.10.2", "1.9.9"):
+        major, minor, _ = map(int, self.version.split("."))
+        lower_minor = minor + 9
+        highest_minor = minor + 10
+        highest = f"{major}.{highest_minor}.2"
+        for tag in (f"v{highest}", f"{major}.{lower_minor}.9"):
             self.git("tag", tag)
+        patch = f"{major}.{highest_minor}.3"
         self.assertEqual(bump_release.next_version(self.root, "patch"),
-                         {"version": "1.10.3", "tag": "1.10.3"})
-        self.git("tag", "1.11.0")
+                         {"version": patch, "tag": patch})
+        self.git("tag", f"{major}.{highest_minor + 1}.0")
         before = self.git("show-ref", "--tags")
+        patch = f"{major}.{highest_minor + 1}.1"
         self.assertEqual(bump_release.next_version(self.root, "patch"),
-                         {"version": "1.11.1", "tag": "1.11.1"})
+                         {"version": patch, "tag": patch})
         self.assertEqual(self.git("show-ref", "--tags"), before)
-        self.assertEqual(bump_release.next_version(self.root, "minor", tags=["v2.3.4"]),
-                         {"version": "2.4.0", "tag": "2.4.0"})
+        explicit_major = major + 1
+        self.assertEqual(
+            bump_release.next_version(self.root, "minor", tags=[f"v{explicit_major}.3.4"]),
+            {"version": f"{explicit_major}.4.0", "tag": f"{explicit_major}.4.0"})
 
     def test_no_stable_tag_bumps_configured_base(self):
         self.configure()
