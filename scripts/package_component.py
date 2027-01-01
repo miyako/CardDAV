@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a compiled component as <repository>.4dbase/<repository>.4DZ plus resources.
+"""Package a compiled component as <repository>.4dbase/Contents/ plus resources and Info.plist.
 
 This is an unsigned dependency-manager archive, not a notarized application.
 Project metadata and compiled code are retained, but interpreted methods/classes
@@ -39,8 +39,10 @@ def write_zip(stream, entries):
 
 
 def validate_resources(component, cli):
-    mac = component / "Resources" / "bin" / "macOS" / cli
-    windows = component / "Resources" / "bin" / "Windows" / (cli + ".exe")
+    contents = component / "Contents"
+    root = contents if contents.is_dir() else component
+    mac = root / "Resources" / "bin" / "macOS" / cli
+    windows = root / "Resources" / "bin" / "Windows" / (cli + ".exe")
     for path in (mac, windows):
         if not path.is_file() or path.is_symlink():
             raise ValueError(f"missing regular native resource: {path}")

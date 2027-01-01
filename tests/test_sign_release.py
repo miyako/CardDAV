@@ -98,7 +98,7 @@ class FakeTools:
                 self.mount = Path(args[args.index("-mountpoint") + 1])
                 shutil.copytree(self.payload / "UuidTest.4dbase", self.mount / "UuidTest.4dbase")
                 if self.mutate_mount:
-                    (self.mount / "UuidTest.4dbase/Resources/bin/Windows/uuid-test.exe").write_bytes(b"tampered")
+                    (self.mount / "UuidTest.4dbase/Contents/Resources/bin/Windows/uuid-test.exe").write_bytes(b"tampered")
                 report = [] if self.malformed_mount else {"system-entities": [{"mount-point": str(self.mount)}]}
                 out = plistlib.dumps(report).decode()
             elif action == "detach":
@@ -472,7 +472,7 @@ class SigningTests(unittest.TestCase):
             self.sign()
         self.fixture.write_status()
         with zipfile.ZipFile(self.unsigned, "a") as packed:
-            packed.writestr("UuidTest.4dbase/Resources/extra", b"unbound")
+            packed.writestr("UuidTest.4dbase/Contents/Resources/extra", b"unbound")
         with self.assertRaisesRegex(ValueError, "unsigned ZIP does not match"):
             self.sign()
         self.assertEqual(self.tools.calls, [[signing.GIT, "rev-parse", "HEAD"]])
@@ -542,14 +542,14 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(proof["dmg"]["sha256"], signing.sha256(self.root / "dist/UuidTest.dmg"))
         with zipfile.ZipFile(self.unsigned) as packed:
             self.assertIn("UuidTest.4dbase/", packed.namelist())
-            self.assertIn("UuidTest.4dbase/Resources/bin/macOS/", packed.namelist())
-            cli = packed.getinfo("UuidTest.4dbase/Resources/bin/macOS/uuid-test")
+            self.assertIn("UuidTest.4dbase/Contents/Resources/bin/macOS/", packed.namelist())
+            cli = packed.getinfo("UuidTest.4dbase/Contents/Resources/bin/macOS/uuid-test")
             self.assertEqual((cli.external_attr >> 16) & 0o777, 0o755)
-            self.assertEqual(packed.read("UuidTest.4dbase/Resources/bin/Windows/uuid-test.exe"),
+            self.assertEqual(packed.read("UuidTest.4dbase/Contents/Resources/bin/Windows/uuid-test.exe"),
                              delivery.synthetic_pe())
-            nested = packed.read("UuidTest.4dbase/UuidTest.4DZ")
+            nested = packed.read("UuidTest.4dbase/Contents/UuidTest.4DZ")
             with zipfile.ZipFile(io.BytesIO(self.original_zip)) as old:
-                self.assertEqual(nested, old.read("UuidTest.4dbase/UuidTest.4DZ"))
+                self.assertEqual(nested, old.read("UuidTest.4dbase/Contents/UuidTest.4DZ"))
             with zipfile.ZipFile(io.BytesIO(nested)) as project:
                 self.assertIn("Project/UuidTest.4DProject", project.namelist())
                 self.assertFalse(any(name.lower().endswith(".4dm") for name in project.namelist()))
@@ -572,7 +572,7 @@ class SigningTests(unittest.TestCase):
             if self.tools.mount is not None and path.parent.name == "payload":
                 # After the equality check's read, destroy the staged CLI. Only
                 # the final mounted container remains a valid archive source.
-                cli = path / "Resources/bin/macOS/uuid-test"
+                cli = path / "Contents/Resources/bin/macOS/uuid-test"
                 cli.write_bytes(b"staging tree is not the final release source")
                 poisoned.append(cli)
             return entries
@@ -580,7 +580,7 @@ class SigningTests(unittest.TestCase):
             self.sign()
         self.assertEqual(len(poisoned), 1)
         with zipfile.ZipFile(self.unsigned) as archive:
-            self.assertEqual(archive.read("UuidTest.4dbase/Resources/bin/macOS/uuid-test"),
+            self.assertEqual(archive.read("UuidTest.4dbase/Contents/Resources/bin/macOS/uuid-test"),
                              delivery.synthetic_universal() + b"signature")
 
 

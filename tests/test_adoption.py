@@ -277,7 +277,7 @@ class AdoptionTests(unittest.TestCase):
         archive = Path(report["artifact"]["path"])
         self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), report["artifact"]["sha256"])
         with zipfile.ZipFile(archive) as packed:
-            prefix = repository + ".4dbase/"
+            prefix = repository + ".4dbase/Contents/"
             self.assertIn(b"Copyright 2009 The Go Authors.", packed.read(prefix + "Resources/licenses/Go-LICENSE.txt"))
             syntax = packed.read(prefix + "Resources/en.lproj/syntaxEN.json")
             self.assertIn(b"Identifier", syntax)
