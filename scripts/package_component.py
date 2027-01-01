@@ -193,7 +193,7 @@ def package(root=ROOT, *, repository=None, tag=None, language=None):
     ]
     packed = io.BytesIO()
     write_zip(packed, project_entries)
-    prefix = config["repository"] + ".4dbase/"
+    prefix = config["repository"] + ".4dbase/Contents/"
     destination = root / "dist" / (config["repository"] + ".zip")
     if any(path.is_symlink() for path in [destination, *destination.parents]):
         raise ValueError("package destination must not traverse symlinks")
@@ -206,6 +206,10 @@ def package(root=ROOT, *, repository=None, tag=None, language=None):
                               f"Resources/bin/Windows/{config['cli']}.exe")
         library = name.startswith("Libraries/") and path.stat().st_mode & 0o111
         entries.append((prefix + name, path.read_bytes(), 0o755 if executable or library else 0o644))
+    info_path = root / "Info.plist"
+    if not info_path.is_file() or info_path.is_symlink():
+        raise ValueError("missing Info.plist for component package")
+    entries.append((prefix + "Info.plist", info_path.read_bytes(), 0o644))
     write_zip(destination, entries)
     return destination
 
@@ -231,7 +235,7 @@ def unpack_for_test(root, archive):
                     or entry.filename in names):
                 raise ValueError("unsafe compiled component archive")
             names.add(entry.filename)
-        if prefix + "/" + config["repository"] + ".4DZ" not in names:
+        if prefix + "/Contents/" + config["repository"] + ".4DZ" not in names:
             raise ValueError("compiled component archive is missing its .4DZ")
         if destination.exists():
             shutil.rmtree(destination)
