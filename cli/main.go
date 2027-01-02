@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-const version = "21.0.2"
+const version = "21.0.3"
 const maxInput = 4 << 20
 const maxCard = 1 << 20
 const maxResponse = 16 << 20
